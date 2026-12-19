@@ -1,0 +1,42 @@
+{
+ "aciklama": "Çalış ekranının planı. surum 2. durum: \"bekle\" (yeni ünite için \"geçelim\" bekleniyor; bekle listesi serbest öneri) ya da \"aktif\" (bolumler: [{id, ad, ozet, kart: [kart etiketi…], isler: [{id, tur, ad, ac, dk, not}]}]). Bölümler sırayla açılır. tur: ders | video | kelime | alistirma | kart | dinleme | konusma | odev | test | izle. ac: ders:<dosya.md>#bN ya da #kimlik | calisma:<id>#a[,b] | kart:<etiket,…> | sinav:<id> | oku | sayi | telaffuz | serbest:<ünite> | kart | claude:<senaryo ya da tam metin> | izle:<id>. kopru: true olan ilk bölüm köprüdür (kaynak/a2/KOPRU.md). Yayınlanan içerik bu dosyadaki unite değerine kadardır (derle.py): hazırlığı süren ünite plana yazılana kadar görünmez.",
+ "surum": 2,
+ "unite": 0,
+ "baslik": "Başlangıç · Seviyeni bulalım",
+ "durum": "aktif",
+ "ozet": "Önce kısa bir tanışma dersi, sonra seviye belirleme sınavı.",
+ "not": "Önce **seviye belirleme sınavı**. Bilmediğin soruyu **boş bırak**, tahmin etme. Teslim edince Claude Code'da **\"bitti, bak\"** yaz.",
+ "bolumler": [
+  {
+   "id": "bas1",
+   "ad": "Tanışma",
+   "ozet": "uygulama nasıl çalışır",
+   "kart": [],
+   "isler": [
+    {
+     "id": "bas-ders",
+     "tur": "ders",
+     "ad": "Sistem nasıl çalışır?",
+     "ac": "ders:u00-baslarken.md",
+     "dk": 10
+    }
+   ]
+  },
+  {
+   "id": "bas2",
+   "ad": "Seviye belirleme sınavı",
+   "ozet": "süresiz · bilmediğini boş bırak",
+   "kart": [],
+   "isler": [
+    {
+     "id": "bas-sinav",
+     "tur": "odev",
+     "ad": "Seviye belirleme sınavı",
+     "ac": "sinav:seviye",
+     "dk": 60,
+     "not": "Kulaklık tak, sessiz bir odaya geç. Sözlük ve çeviri yok."
+    }
+   ]
+  }
+ ]
+}
