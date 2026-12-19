@@ -1635,6 +1635,8 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='Mac
 const HAS_SESSION=('audioSession' in navigator);
 function setSession(){try{if(HAS_SESSION&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
 setSession();
+// mikrofon: 'playback' oturumunda iOS/Safari getUserMedia'yı InvalidStateError ile reddeder; kayıttan hemen önce çal-ve-kaydet moduna geç
+function micSession(){try{if(HAS_SESSION)navigator.audioSession.type='play-and-record'}catch(e){}}
 function audioPref(){try{return localStorage.getItem('fr-audio-mode')||'auto'}catch(e){return 'auto'}}
 let USE_EL=audioPref()==='el'?true:audioPref()==='wa'?false:(IOS&&!HAS_SESSION);
 let actx=null,cur=null,playTok=0,el=null,lastErr='',unlocked=false;const packs={},packInfo={},decoded=new Map(),urls=new Map();
@@ -1665,7 +1667,11 @@ async function playClip(file,off,len,done){stopAudio();const tok=playTok;ctx();c
   const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.onended=()=>{if(cur===s){cur=null;done&&done(true)}};cur=s;s.start(c.currentTime+0.05)}
 function cleanSay(t){t=String(t).replace(/…/g,'').trim();const m=t.match(/^(\S+)(?: \/ \S+)+ (.+)$/);t=m?m[1]+' '+m[2]:t.split(' / ')[0];return t.replace(/\((?:e|s|es)\)/g,'').replace(/\s+/g,' ').trim()}
 function hasAudio(t){return !!AIDX[cleanSay(t)]}
-function sayCard(t,slow,done){const e=AIDX[cleanSay(t)];if(!e){stopAudio();return}const u=e[0];if(slow&&e[3]!=null)playClip('a'+u+'s.mp3',e[3],e[4],done);else playClip('a'+u+'.mp3',e[1],e[2],done)}
+// hazır klibi olmayan kart (ör. hata defterinden gelen): cihazın Fransızca sesiyle oku
+function sayTts(t,slow,done){try{if(!('speechSynthesis' in window)){done&&done(false);return}speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang));
+  if(v){u.voice=v;u.lang=v.lang}else u.lang='fr-FR';u.rate=slow?.7:.95;u.onend=()=>done&&done(true);u.onerror=()=>done&&done(false);speechSynthesis.speak(u)}catch(e){done&&done(false)}}
+function sayCard(t,slow,done){const e=AIDX[cleanSay(t)];if(!e){stopAudio();sayTts(cleanSay(t),slow,done);return}const u=e[0];if(slow&&e[3]!=null)playClip('a'+u+'s.mp3',e[3],e[4],done);else playClip('a'+u+'.mp3',e[1],e[2],done)}
 function sayStory(i,text,slow,done){const ix=SIDX[i];const e=(slow&&ix['1.4|'+text])||ix['1.0|'+text];if(!e){done&&done(false);return}playClip('s'+i+'.mp3',e[0],e[1],done)}
 async function audioTest(out){const L=[];const show=()=>{out.textContent=L.join('\n')};
   L.push('Cihaz: '+(IOS?'iPhone/iPad':'diğer')+(HAS_SESSION?' · oturum: '+navigator.audioSession.type:'')+' · yol: '+(USE_EL?'yedek (audio öğesi)':'Web Audio'));
@@ -3740,7 +3746,7 @@ window.FA7SAHNE=Object.freeze({"12": {"svg": "<svg xmlns=\"http://www.w3.org/200
 /* ================= AKADEMİ: Dersler · Sınavlar · İlerleme =================
    İçerik: icerik/dersler (md), icerik/sinavlar (json, anahtarsız), icerik/ses (paketler).
    Teslimler ve değerlendirmeler gizli GitHub deposunda (Ayarlar: İlerleme sekmesi → Bağlantı). */
-const AKV='aa0870919b';
+const AKV='e96e0e68be';
 let AD={view:'list'},AS={view:'list'},AI={view:'ana'},AKT=null,XASTRA=null;
 let YH_T=0;function yazmaHatasi(e){if(Date.now()-YH_T<60000)return;YH_T=Date.now();try{toast('Kaydedilemedi: bu cihazda yer kalmamış olabilir. Yazdığını kopyalayıp sakla.',true)}catch(x){}console.warn('localStorage',e)}
 const AKLS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){yazmaHatasi(e);return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -4389,7 +4395,7 @@ async function xIntro(){const cizim=ekranCizim,EX=await exLoad(AS.id).catch(e=>n
      uz?`<div class="ak-note${uz.gonderildi?' ok':''}">${uz.gonderildi?`Bu ${TURAD[EX.tur].toLowerCase()} ${tarihS(uz.gonderildi)} tarihinde <b>${cihazdan(uz.ad)}</b> teslim edildi.`:`${EX.tur==='odev'?'Bu ödeve':'Bu sınava'} <b>${cihazda(uz.ad)}</b> başladın (${tarihS(uz.basla)}). Cevapların ve ses kayıtların o cihazda: oradan devam et.`}</div><button class="btn" id="akgo">${uz.gonderildi?'Burada yeni deneme başlat':'Yine de burada baştan başla'}</button>`:
      `<button class="big-btn" id="akgo">Başla</button>`}</div>`;
   $('akbk').onclick=EX.tur==='alistirma'?kitapGeri:()=>{AS={view:'list'};render()};
-  if($('akmic'))$('akmic').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());$('akmicr').textContent=' ✓ Mikrofon çalışıyor.'}catch(e){$('akmicr').textContent=' ✗ İzin verilmedi: '+(e.name||e)}};
+  if($('akmic'))$('akmic').onclick=async()=>{micSession();try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());setSession();$('akmicr').textContent=' ✓ Mikrofon çalışıyor.'}catch(e){$('akmicr').textContent=' ✗ İzin verilmedi: '+(e.name||e)}};
   if($('akgo'))$('akgo').onclick=()=>{if(uz&&!confirm(uz.gonderildi?'Bu '+TURAD[EX.tur].toLowerCase()+' zaten teslim edildi. Burada yeni bir deneme başlatılsın mı?':cihazda(uz.ad)+' yazdığın cevaplar ve ses kayıtları buraya gelmez. Burada baştan başlansın mı?'))return;ctx();let s=xState(EX.id);if(!s||!s.basla){s=xYeni(EX.id,s);xSave(s)}
     AS.view=s.bitti?'son':'kos';render()};
   if($('akagain'))$('akagain').onclick=async()=>{if(!confirm('Önceki cevapların bu cihazdan silinecek. Emin misin?'))return;const s=xState(EX.id);if(s)for(const k of Object.keys(s.kayit||{}))await IDB.del(EX.id+'/'+k);
@@ -4660,10 +4666,10 @@ function xEO(EX,st,b){const sinav=EX.tur==='sinav',ts=b.gorevler,ti=Math.min(st.
   if(done)IDB.get(EX.id+'/'+g.id).then(bl=>{const a=$('akpb');if(a&&bl)a.src=URL.createObjectURL(bl)});
   if($('akeonx'))$('akeonx').onclick=()=>{if(ti<ts.length-1){st.qi[b.id]=ti+1;xSave(st);render()}else{akStop();xNextSection(EX,st)}};
   if($('akredo'))$('akredo').onclick=async()=>{delete st.kayit[g.id];await IDB.del(EX.id+'/'+g.id);st.faz[g.id]='hazir';xSave(st);render()};
-  const startRec=async()=>{let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Mikrofon açılamadı: '+(e.name||e),true);return}
+  const startRec=async()=>{let stream;micSession();try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Mikrofon açılamadı: '+(e.name||e),true);return}
     const mime=recMime();let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){mr=new MediaRecorder(stream)}
     const chunks=[],t0=Date.now(),lim=(g.sure||120)*1000;REC={mr,keep:true};mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-    mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(REC.iv);if(REC.cancel){REC=null;return}const bl=new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'});
+    mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());setSession();clearInterval(REC.iv);if(REC.cancel){REC=null;return}const bl=new Blob(chunks,{type:mr.mimeType||mime||'audio/webm'});
       await IDB.put(EX.id+'/'+g.id,bl);st.kayit[g.id]={sure:Math.round((Date.now()-t0)/1000),mime:bl.type,boyut:bl.size};st.faz[g.id]='tamam';xSave(st);REC=null;if(AS.view==='kos')render()};
     mr.start(1000);
     $('akrec').innerHTML=`<div class="ak-recbox"><span class="ak-dot"></span><b>Kayıt</b> <span id="akrt">${fmtT(lim/1000)}</span></div>`;$('akeob').innerHTML='<button class="big-btn" id="akstop">Konuşmayı bitir</button>';
@@ -6834,5 +6840,5 @@ window.addEventListener('hashchange',()=>{
 });
 render();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=aa0870919b').then(r=>{r.update()});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;try{if(typeof yenilemeUygun==='function'&&!yenilemeUygun())return}catch(e){}location.reload()})}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js?v=e96e0e68be').then(r=>{r.update()});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;try{if(typeof yenilemeUygun==='function'&&!yenilemeUygun())return}catch(e){}location.reload()})}</script>
 </body></html>
